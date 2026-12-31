@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/groups/:jid/leave"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/groups/:jid/leave"
 method: POST
 headers:
   Accept: application/json

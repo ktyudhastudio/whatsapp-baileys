@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{baseUrl}}/{{apiVersion}}/devices/sync"
+method: POST
+headers:
+  Accept: application/json
+description: Start and stop devices now to match the list in core-hub
+settings: {}
+order: 1000

@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/broadcast/list/send"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/broadcast/list/send"
 method: POST
 headers:
   Accept: application/json

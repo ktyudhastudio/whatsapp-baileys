@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/connection/reconnect"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/connection/reconnect"
 method: POST
 headers:
   Accept: application/json

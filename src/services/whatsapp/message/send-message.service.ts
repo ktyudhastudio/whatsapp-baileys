@@ -7,7 +7,6 @@ import type {
 } from "@whiskeysockets/baileys";
 
 import { log } from "@core/helpers/index.helper";
-import { emitMessages } from "@services/whatsapp/webhook/webhook-events.service";
 
 export async function sendMessage(
   sock: WASocket,
@@ -17,9 +16,6 @@ export async function sendMessage(
 ): Promise<WAMessage | undefined> {
   try {
     const message = await sock.sendMessage(jid, content, options);
-
-    // Baileys also emits messages.upsert for our own sends; the receiver upserts, so emitting twice is fine.
-    if (message) emitMessages([message], true);
 
     log.info("WhatsApp: message sent", { jid, id: message?.key.id });
 

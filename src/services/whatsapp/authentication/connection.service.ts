@@ -1,10 +1,6 @@
 import QRCode from "qrcode";
 
-import { connectionState } from "@core/connection-state.core";
-import { log } from "@core/helpers/index.helper";
-import { peekActiveSocket, reconnectSocket } from "@core/whatsapp-socket.core";
-import { requestPairingCodeFor } from "./pairing-code.service";
-import { clearSession } from "./session-management.service";
+import type { Device } from "@core/device/device.core";
 
 export class ConnectionError extends Error {
   constructor(
@@ -16,8 +12,8 @@ export class ConnectionError extends Error {
   }
 }
 
-export async function getConnection() {
-  const snap = connectionState.snapshot();
+export async function getConnection({ connection }: Device) {
+  const snap = connection.snapshot();
   const qrImage = snap.qr ? await QRCode.toDataURL(snap.qr, { margin: 2, width: 320 }) : null;
 
   return {
@@ -27,52 +23,35 @@ export async function getConnection() {
   };
 }
 
-export async function requestPairingCode(phone: string) {
-  const snap = connectionState.snapshot();
-  const sock = peekActiveSocket();
-
-  if (snap.state === "open") {
+export async function requestPairingCode(device: Device, phone: string) {
+  if (device.connection.snapshot().state === "open") {
     throw new ConnectionError("WhatsApp is already connected; log out first", 409, "ALREADY_CONNECTED");
   }
-  if (!sock || !connectionState.isWaitingForScan()) {
+  if (!device.connection.isWaitingForScan()) {
     throw new ConnectionError("WhatsApp socket is not ready for pairing yet, try again shortly", 503, "SOCKET_NOT_READY");
   }
 
-  const pairingCode = await requestPairingCodeFor(sock, phone);
+  await device.requestPairingCode(phone);
+  const { pairingCode, pairingCodeExpiresAt } = device.connection.snapshot();
 
-  return { pairingCode, expiresAt: connectionState.snapshot().pairingCodeExpiresAt! };
+  return { pairingCode: pairingCode!, expiresAt: pairingCodeExpiresAt! };
 }
 
-async function waitForQr(timeoutMs = 8_000) {
+async function waitForQr({ connection }: Device, timeoutMs = 8_000) {
   const deadline = Date.now() + timeoutMs;
 
-  while (Date.now() < deadline && !connectionState.snapshot().qr) await Bun.sleep(250);
+  while (Date.now() < deadline && !connection.snapshot().qr && connection.snapshot().state !== "open") await Bun.sleep(250);
 }
 
-export async function reconnect() {
-  await reconnectSocket();
-  await waitForQr();
+export async function reconnect(device: Device) {
+  await device.reconnect();
+  await waitForQr(device);
 
-  return getConnection();
+  return getConnection(device);
 }
 
-export async function logout() {
-  const sock = peekActiveSocket();
+export async function logout(device: Device) {
+  await device.logout();
 
-  if (sock) {
-    // Detach first so the automatic loggedOut handling does not race this flow.
-    sock.ev.removeAllListeners("connection.update");
-
-    try {
-      await sock.logout();
-    } catch (err) {
-      // Device may stay linked on the phone; the local session is still dropped below.
-      log.warn("WhatsApp: logout request failed, clearing local session anyway", { err });
-    }
-  }
-
-  await clearSession();
-  connectionState.setMe(null);
-
-  return reconnect();
+  return reconnect(device);
 }

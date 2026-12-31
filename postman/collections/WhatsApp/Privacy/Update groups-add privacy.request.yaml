@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/privacy/groups-add"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/privacy/groups-add"
 method: PATCH
 headers:
   Accept: application/json

@@ -1,9 +1,8 @@
 import type { RouteHandler } from "@hono/zod-openapi";
 
-import { ok } from "@core/helpers/index.helper";
-import { isSocketConnected } from "@core/whatsapp-socket.core";
+import { ok, withDevice } from "@core/helpers/index.helper";
 import type { GetStatusRoute } from "@routes/v1/status/status.routes";
 
-export const getStatus: RouteHandler<GetStatusRoute> = (c) => {
-  return ok(c, { connected: isSocketConnected() });
-};
+export const getStatus: RouteHandler<GetStatusRoute> = withDevice(async (c, { connection }) =>
+  ok(c, { connected: connection.snapshot().state === "open" }),
+);

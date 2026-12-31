@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/groups/:jid/invite-link/revoke"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/groups/:jid/invite-link/revoke"
 method: POST
 headers:
   Accept: application/json

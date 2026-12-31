@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/connection/pairing-code"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/connection/pairing-code"
 method: POST
 headers:
   Accept: application/json

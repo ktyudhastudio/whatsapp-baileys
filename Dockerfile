@@ -10,7 +10,6 @@ ENV NODE_ENV=production
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-VOLUME ["/app/auth_info_baileys"]
 EXPOSE 2881
 
-CMD ["bun", "run", "start"]
+CMD ["bun", "src/index.ts"]

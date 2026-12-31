@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/privacy/blocklist"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/privacy/blocklist"
 method: GET
 headers:
   Accept: application/json

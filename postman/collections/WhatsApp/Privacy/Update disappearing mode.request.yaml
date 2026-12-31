@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/privacy/disappearing-mode"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/privacy/disappearing-mode"
 method: PATCH
 headers:
   Accept: application/json

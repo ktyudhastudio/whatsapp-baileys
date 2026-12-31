@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/messages/poll"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/messages/poll"
 method: POST
 headers:
   Accept: application/json

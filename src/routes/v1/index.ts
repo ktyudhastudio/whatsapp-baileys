@@ -1,5 +1,6 @@
 import { createRouter } from "@core/app.core";
 
+import deviceRoutes from "./device";
 import statusRoutes from "./status";
 import messageRoutes from "./message";
 import mediaRoutes from "./media";
@@ -10,7 +11,8 @@ import broadcastRoutes from "./broadcast";
 import privacyRoutes from "./privacy";
 import callRoutes from "./call";
 
-const router = createRouter()
+// Every feature acts as one device, so its routes live under that device.
+const features = createRouter()
   .route("/", statusRoutes)
   .route("/", messageRoutes)
   .route("/", mediaRoutes)
@@ -20,5 +22,9 @@ const router = createRouter()
   .route("/", broadcastRoutes)
   .route("/", privacyRoutes)
   .route("/", callRoutes);
+
+const router = createRouter()
+  .route("/", deviceRoutes)
+  .route("/devices/:deviceId", features);
 
 export default router;

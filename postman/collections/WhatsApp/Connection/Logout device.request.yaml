@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/connection/logout"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/connection/logout"
 method: POST
 headers:
   Accept: application/json

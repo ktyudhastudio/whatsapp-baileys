@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/broadcast/list/:jid"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/broadcast/list/:jid"
 method: DELETE
 headers:
   Accept: application/json
