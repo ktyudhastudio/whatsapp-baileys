@@ -67,6 +67,38 @@ See [CLAUDE.md](CLAUDE.md) for a detailed breakdown of the layers (controllers �
 
 There is currently **no authentication** on the HTTP API and no SSRF/size guard on media URL uploads — don't expose the port beyond a trusted network as-is.
 
+## Deployment
+
+Deploy hanya lewat GitHub Release, sama seperti core-hub. Push dan pull request hanya menjalankan typecheck dan test.
+
+| Release | Tag | Tag dibuat dari | Tujuan |
+| --- | --- | --- | --- |
+| Pre-release | `v1.2.0-rc.1` | `develop` | environment `stage` |
+| Release | `v1.2.0` | `main` | environment `production` |
+
+```sh
+make release-stage VERSION=v0.1.0-rc.1
+make release-prod VERSION=v0.1.0
+```
+
+Tiap environment di GitHub (Settings → Environments) butuh variable `DEPLOY_PATH`, serta secret `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`.
+
+Di server, tiap environment punya folder sendiri berisi `.env` (salin dari [.env.example](.env.example)). Tulis `DEPLOY_ENV` tanpa komentar di baris yang sama (`stage` atau `production`). Yang wajib berbeda dari contoh:
+
+```env
+NODE_ENV=production
+LOG_LEVEL=info
+DEPLOY_ENV=stage
+PORT=2882                           # stage dan production di satu server harus beda port
+BIND_ADDR=172.17.0.1
+CORE_HUB_URL=http://host.docker.internal:<SERVER_PORT core-hub>
+CORE_HUB_TOKEN=                     # sama dengan WHATSAPP_INTERNAL_TOKEN di core-hub
+```
+
+Lalu di `.env` core-hub environment yang sama: `WHATSAPP_URL=http://host.docker.internal:<PORT bot>`.
+
+Jangan arahkan stage dan production ke core-hub yang sama, dan jangan login-kan nomor production di stage.
+
 ## Docker
 
 ```sh

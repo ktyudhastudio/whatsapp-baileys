@@ -4,6 +4,11 @@ auth_info_baileys
 .env.*
 !.env.example
 .git
+.github
+.postman
+deploy
+postman
+tests
 *.md
 Dockerfile
 docker-compose.yml
