@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/privacy/block"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/privacy/block"
 method: POST
 headers:
   Accept: application/json

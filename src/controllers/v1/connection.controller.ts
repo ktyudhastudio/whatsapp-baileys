@@ -1,7 +1,7 @@
 import type { RouteHandler } from "@hono/zod-openapi";
 import type { Context } from "hono";
 
-import { fail, ok } from "@core/helpers/index.helper";
+import { fail, ok, withDevice } from "@core/helpers/index.helper";
 import type {
   GetConnectionRoute,
   LogoutRoute,
@@ -26,14 +26,18 @@ async function guard<C extends Context>(c: C, run: () => Promise<Response>) {
   }
 }
 
-export const show: RouteHandler<GetConnectionRoute> = (c) =>
-  guard(c, async () => ok(c, await getConnection())) as never;
+export const show: RouteHandler<GetConnectionRoute> = withDevice((c, device) =>
+  guard(c, async () => ok(c, await getConnection(device))),
+) as never;
 
-export const pairingCode: RouteHandler<RequestPairingCodeRoute> = (c) =>
-  guard(c, async () => ok(c, await requestPairingCode(c.req.valid("json").phone), "Pairing code issued")) as never;
+export const pairingCode: RouteHandler<RequestPairingCodeRoute> = withDevice((c, device) =>
+  guard(c, async () => ok(c, await requestPairingCode(device, (c.req.valid as (t: "json") => { phone: string })("json").phone), "Pairing code issued")),
+) as never;
 
-export const logoutDevice: RouteHandler<LogoutRoute> = (c) =>
-  guard(c, async () => ok(c, await logout(), "Logged out")) as never;
+export const logoutDevice: RouteHandler<LogoutRoute> = withDevice((c, device) =>
+  guard(c, async () => ok(c, await logout(device), "Logged out")),
+) as never;
 
-export const reconnectSocket: RouteHandler<ReconnectRoute> = (c) =>
-  guard(c, async () => ok(c, await reconnect(), "Reconnecting")) as never;
+export const reconnectSocket: RouteHandler<ReconnectRoute> = withDevice((c, device) =>
+  guard(c, async () => ok(c, await reconnect(device), "Reconnecting")),
+) as never;

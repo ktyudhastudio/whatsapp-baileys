@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/chat/pin"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/chat/pin"
 method: POST
 headers:
   Accept: application/json

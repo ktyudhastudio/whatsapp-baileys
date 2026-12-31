@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/groups/join"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/groups/join"
 method: POST
 headers:
   Accept: application/json

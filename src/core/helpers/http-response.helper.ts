@@ -1,7 +1,8 @@
 import type { Context } from "hono";
 import type { WASocket } from "@whiskeysockets/baileys";
 
-import { getActiveSocket } from "@core/whatsapp-socket.core";
+import type { Device } from "@core/device/device.core";
+import { deviceManager } from "@core/device/device-manager.core";
 
 export function ok<C extends Context, T = null>(c: C, data: T = null as T, message = "OK") {
   return c.json({ success: true, message, data, error: null }, 200);
@@ -30,12 +31,20 @@ export function requireFields(
   return undefined;
 }
 
-export function withSocket<C extends Context, R>(handler: (c: C, sock: WASocket) => Promise<R>) {
+/** Runs the handler with the device named in the path; 503 while this process does not run it. */
+export function withDevice<C extends Context, R>(handler: (c: C, device: Device) => Promise<R>) {
   return async (c: C) => {
-    try {
-      const sock = getActiveSocket();
+    const device = deviceManager.get(c.req.param("deviceId") ?? "");
+    if (!device) return fail(c, "WhatsApp device is not running", 503, "DEVICE_NOT_RUNNING");
 
-      return await handler(c, sock);
+    return handler(c, device);
+  };
+}
+
+export function withSocket<C extends Context, R>(handler: (c: C, sock: WASocket) => Promise<R>) {
+  return withDevice(async (c: C, device) => {
+    try {
+      return await handler(c, device.socket);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";
 
@@ -45,5 +54,5 @@ export function withSocket<C extends Context, R>(handler: (c: C, sock: WASocket)
 
       return fail(c, message, 500, "INTERNAL_ERROR");
     }
-  };
+  });
 }

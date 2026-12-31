@@ -1,19 +1,22 @@
+# Tanpa database dan volume: daftar nomor dan sesi login disimpan di core-hub.
+# Dari container, host mesin = host.docker.internal.
 services:
   app:
     build: .
-    container_name: ${APP_NAME:-whatsapp-baileys}
+    image: ghcr.io/ktyudhastudio/whatsapp-baileys:${IMAGE_TAG:-local}
     restart: unless-stopped
     init: true
     env_file:
       - .env
     environment:
       - TZ=Asia/Jakarta
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
-      - "${PORT:-2881}:${PORT:-2881}"
-    volumes:
-      - /opt/wa-baileys-auth:/app/auth_info_baileys
+      # API tanpa autentikasi: jangan pernah diisi 0.0.0.0 di server publik.
+      - "${BIND_ADDR:-127.0.0.1}:${PORT:-2881}:${PORT:-2881}"
     healthcheck:
-      test: ["CMD", "bun", "-e", "fetch(`http://127.0.0.1:$${process.env.PORT}/status`).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "bun", "-e", "fetch(`http://127.0.0.1:$${process.env.PORT || 2881}/status`).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 10s
       retries: 3

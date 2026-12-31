@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/social/contact"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/social/contact"
 method: POST
 headers:
   Accept: application/json

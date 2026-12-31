@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `bun install` — install dependencies
 - `bun run dev` — start with hot reload (`bun run --hot src/index.ts`)
 - `bun run start` — start without hot reload
-- `bun run typecheck` — `tsc --noEmit`; there is no test suite in this repo
+- `bun run typecheck` — `tsc --noEmit`; tests are in `tests/`, run them with `bun test`
 - `bunx tsc --noEmit -p .` — same as typecheck, use this to verify changes compile before calling a task done
 
 Runtime is **Bun**, not Node — package scripts and imports assume Bun's built-in `.env` loading, `Bun.serve`, etc.
@@ -22,14 +22,14 @@ This is a WhatsApp bot/API server built on **Baileys** (a WebSocket-based multi-
 
 ### Layers
 
-- `src/controllers/whatsapp/*.controller.ts` — Hono request handlers. Always wrapped in `withSocket` ([http-response.helper.ts](src/core/helpers/http-response.helper.ts)), which injects the live `WASocket` and turns thrown errors / "not connected" into consistent JSON error responses (`ok()` / `fail()`). Input comes from `c.req.valid("json" | "param")`, already validated by the route's Zod schema — controllers don't validate manually and contain no Baileys calls directly, only calls into a service.
+- `src/controllers/whatsapp/*.controller.ts` — Hono request handlers. Always wrapped in `withSocket` ([http-response.helper.ts](src/core/helpers/http-response.helper.ts)), which injects the live `WASocket` of the device in the path (`withDevice` injects the `Device`) and turns thrown errors / "not connected" into consistent JSON error responses (`ok()` / `fail()`). Input comes from `c.req.valid("json" | "param")`, already validated by the route's Zod schema — controllers don't validate manually and contain no Baileys calls directly, only calls into a service.
 - `src/routes/whatsapp/*.routes.ts` (plural) — OpenAPI route *definitions*: a `class XRoutes extends BaseRoutes` ([base.route.ts](src/routes/base.route.ts)) with one `createRoute({...})` property per endpoint (path, method, Zod request/response schemas, tags). `src/routes/whatsapp/*.route.ts` (singular) wires each definition to its controller via `createRouter().openapi(routes.x, controller.x)` and default-exports the resulting sub-router; `src/routes/whatsapp/index.ts` mounts every sub-router onto the app at `/api/whatsapp`.
 - `src/services/whatsapp/**/*.service.ts` — one file per capability group (message, group, chat, call, command, broadcast, privacy, authentication...), each wrapping the corresponding `sock.<baileysMethod>()` calls with try/catch + structured logging via `log.*`. Both controllers (HTTP-triggered) and the event pipeline (socket-triggered) call into these same services — this is the layer to add new WhatsApp capabilities to.
+- `src/services/core-hub/` — client of core-hub's internal API. This service has no database and no session files.
 - `src/core/` — wiring and cross-cutting concerns:
-  - `whatsapp.core.ts` — creates the Baileys socket (`createWhatsApp`), wires reconnect-on-close.
-  - `whatsapp-socket.core.ts` — holds the single active `WASocket` singleton (`getActiveSocket`/`setActiveSocket`), used by controllers via `withSocket`.
-  - `whatsapp-events.core.ts` — the one place all `sock.ev.on(...)` listeners are registered; each handler is delegated to a service function. **This is the entry point to read when tracing "what happens when X arrives".**
-  - `whatsapp-cache.core.ts` — all in-memory `NodeCache` state: message cache (for `getMessage`), group metadata cache, the group-redirect reply mapping, and call state tracking. TTLs are env-configurable where noted below.
+  - `device/device.core.ts` — `Device`, one WhatsApp number: its socket, connection state, caches, lease and reconnect logic. `device/device-manager.core.ts` starts and stops devices to match core-hub's list. `device/remote-auth-state.core.ts` is the Baileys auth state kept in core-hub: writes run in order, and a failed one must stop the socket. An unreachable core-hub must always throw, never look like "no login".
+  - `whatsapp-events.core.ts` — the one place the feature `sock.ev.on(...)` listeners are registered (connecting and saving creds are in `Device`); each handler is delegated to a service function. **This is the entry point to read when tracing "what happens when X arrives".**
+  - `whatsapp-cache.core.ts` — all in-memory `NodeCache` state: `DeviceCache` per device (messages for `getMessage`, group metadata), and shared by all devices the group-redirect reply mapping, and call state tracking. TTLs are env-configurable where noted below.
   - `app.core.ts` / `routes.core.ts` — Hono app bootstrap and health/root routes.
   - `helpers/index.helper.ts` re-exports everything under `helpers/*.helper.ts` (jid, date, message-content, http-response, logger, media-upload, sticker) — import from `@core/helpers/index.helper` rather than the individual files.
 

@@ -17,6 +17,7 @@ export class StatusRoutes extends BaseRoutes {
     method: "get",
     responses: {
       200: this.successResponse(socketStatusSuccessResponse, "Status retrieved"),
+      503: this.errorResponse("Device not running"),
     },
   });
 
@@ -28,6 +29,7 @@ export class StatusRoutes extends BaseRoutes {
     responses: {
       200: this.successResponse(connectionSuccessResponse, "Connection retrieved"),
       500: this.errorResponse("Internal error"),
+      503: this.errorResponse("Device not running"),
     },
   });
 
@@ -54,6 +56,7 @@ export class StatusRoutes extends BaseRoutes {
     responses: {
       200: this.successResponse(connectionSuccessResponse, "Logged out"),
       500: this.errorResponse("Internal error"),
+      503: this.errorResponse("Device not running"),
     },
   });
 
@@ -65,6 +68,7 @@ export class StatusRoutes extends BaseRoutes {
     responses: {
       200: this.successResponse(connectionSuccessResponse, "Reconnecting"),
       500: this.errorResponse("Internal error"),
+      503: this.errorResponse("Device not running"),
     },
   });
 }

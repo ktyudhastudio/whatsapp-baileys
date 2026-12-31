@@ -4,3 +4,5 @@ values:
   value: http://localhost:3000/api
 - key: apiVersion
   value: v1
+- key: deviceId
+  value: ""

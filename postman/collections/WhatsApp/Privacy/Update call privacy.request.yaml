@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/privacy/calls"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/privacy/calls"
 method: PATCH
 headers:
   Accept: application/json

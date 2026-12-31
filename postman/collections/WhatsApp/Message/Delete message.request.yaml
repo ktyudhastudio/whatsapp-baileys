@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/messages/delete"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/messages/delete"
 method: POST
 headers:
   Accept: application/json

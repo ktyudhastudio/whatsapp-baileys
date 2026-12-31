@@ -15,9 +15,9 @@ cp .env.example .env   # then edit values, see below
 bun run dev
 ```
 
-On first run, either scan the printed QR code or, if `WA_PAIRING_NUMBER` is set in `.env`, use the pairing code flow instead. Session credentials are persisted to `WA_AUTH_DIR` (`auth_info_baileys/` by default) so you don't need to re-auth on restart.
+Devices (one per WhatsApp number) and their logins live in core-hub, so core-hub must be running and `CORE_HUB_URL` / `CORE_HUB_TOKEN` must be set. A device that is not linked yet prints its QR code here; it is also served by `GET /api/v1/devices/{deviceId}/connection`. A restart needs no new scan.
 
-The HTTP API listens on `PORT` (default `2881`). All `/api/whatsapp/*` routes are defined with [`@hono/zod-openapi`](https://github.com/honojs/middleware/tree/main/packages/zod-openapi) — request bodies/params are Zod-validated automatically, and the generated OpenAPI 3.0 spec is served at `/openapi.json`.
+The HTTP API listens on `PORT` (default `2881`). All `/api/v1/*` routes are defined with [`@hono/zod-openapi`](https://github.com/honojs/middleware/tree/main/packages/zod-openapi) — request bodies/params are Zod-validated automatically, and the generated OpenAPI 3.0 spec is served at `/openapi.json`.
 
 ## Scripts
 
@@ -29,7 +29,7 @@ The HTTP API listens on `PORT` (default `2881`). All `/api/whatsapp/*` routes ar
 
 ## API
 
-All endpoints live under `/api/whatsapp` (messages, media, social, chat, groups, broadcast, privacy, calls, status) plus a health check at `/status`. Full request/response schemas are self-documenting via the generated spec:
+All endpoints live under `/api/v1/devices/{deviceId}` (messages, media, social, chat, groups, broadcast, privacy, calls, status) plus a health check at `/status`. Full request/response schemas are self-documenting via the generated spec:
 
 ```
 GET /openapi.json
@@ -41,31 +41,23 @@ Load that URL into any OpenAPI viewer (e.g. [Swagger Editor](https://editor.swag
 
 All environment variables are validated with Zod ([src/config/type.config.ts](src/config/type.config.ts)). See [.env.example](.env.example) for the full list with descriptions. Highlights:
 
-- `WA_PAIRING_NUMBER` — set to auth via pairing code instead of QR
+- `CORE_HUB_URL` / `CORE_HUB_TOKEN` — required, see [Devices](#devices)
 - `WA_AUTO_REPLY_ENABLED` / `WA_AUTO_REPLY_MESSAGE` — static auto-reply for private chats
 - `WA_FORWARD_ENABLED` / `WA_FORWARD_SOURCE_WHITELIST` / `WA_FORWARD_TARGET_JIDS` — forward messages from specific chats to other chats
 - `WA_REDIRECT_GROUP_ID` — forward every private message into this group, with reply-routing back to the original sender
 - `WA_COMMAND_ADMIN_JIDS` — whitelist of JIDs allowed to run `!`-commands (empty disables all commands)
-- `WEBHOOK_URL` / `WEBHOOK_SECRET` (required when the URL is set) / `WEBHOOK_TIMEOUT_MS` (5000) / `WEBHOOK_MAX_RETRIES` (6) / `WEBHOOK_QUEUE_MAX` (5000) — push chat history to core-hub, see [Webhook](#webhook). Empty `WEBHOOK_URL` disables it
 - `WA_REJECT_CALLS` — auto-reject incoming voice/video calls with a text reply; call outcomes are reported to `WA_REDIRECT_GROUP_ID` when set
 
-## Webhook
+## Devices
 
-This service keeps no chat history. When `WEBHOOK_URL` is set, WhatsApp events are POSTed to it as JSON so a receiver (core-hub, Postgres) can store them.
+One process runs many numbers. This service stores nothing itself: core-hub owns the device list and keeps every login (creds and signal keys, encrypted) and is reached over its internal API (`/api/internal/whatsapp`).
 
-Headers: `X-Webhook-Id` (uuid, same on retries), `X-Webhook-Timestamp` (unix seconds, refreshed per attempt), `X-Webhook-Signature` (lowercase hex HMAC-SHA256 of `${timestamp}.${rawBody}` with `WEBHOOK_SECRET`). Body: `{ "id", "event", "occurredAt", "data" }`.
+- **List** — every 30 seconds, and at once on `POST /api/v1/devices/sync`, the enabled devices of core-hub are started and the others stopped.
+- **Lease** — a process leases a device for 60 seconds and renews it. core-hub refuses writes from anyone else, so two processes never use one login. On SIGTERM leases are released and another process can take over.
+- **core-hub down** — numbers stay connected. When a login write fails through every retry the device reconnects with the last saved login until core-hub is back.
+- **In memory only** — sockets, QR codes, and the message, group and reply-mapping caches; a restart loses these.
 
-| event | data |
-| --- | --- |
-| `message.upsert` | `id, jid, fromMe, senderJid, pushName, type, text, caption, fileName, mimetype, status, timestamp, quotedId, isNew` (incoming and outgoing; may repeat for the same id, so upsert) |
-| `message.status` | `id, jid, status, timestamp` (own messages only) |
-| `chat.upsert` | `jid, name, isGroup, unreadCount, updatedAt` |
-| `chat.delete` / `chat.read` | `jid` |
-| `contact.update` | `jid, name` |
-
-Delivery: a single in-process FIFO worker (rough ordering), 2xx = success, 408/429/5xx/network errors retry with exponential backoff + jitter (1s..60s, up to `WEBHOOK_MAX_RETRIES`), other 4xx are dropped, and exhausted events are dropped with a warning (no secrets or message text are logged). When more than `WEBHOOK_QUEUE_MAX` events are waiting, the oldest is dropped.
-
-**The queue is in memory:** events still pending (for example while core-hub is down) are lost if this service restarts. Receivers must be idempotent and tolerate out-of-order events.
+The bot settings below (auto-reply, forwarding, redirect, commands, calls) come from `.env` and apply to **every** device.
 
 ## Architecture
 
@@ -75,10 +67,42 @@ See [CLAUDE.md](CLAUDE.md) for a detailed breakdown of the layers (controllers �
 
 There is currently **no authentication** on the HTTP API and no SSRF/size guard on media URL uploads — don't expose the port beyond a trusted network as-is.
 
+## Deployment
+
+Deploy hanya lewat GitHub Release, sama seperti core-hub. Push dan pull request hanya menjalankan typecheck dan test.
+
+| Release | Tag | Tag dibuat dari | Tujuan |
+| --- | --- | --- | --- |
+| Pre-release | `v1.2.0-rc.1` | `develop` | environment `stage` |
+| Release | `v1.2.0` | `main` | environment `production` |
+
+```sh
+make release-stage VERSION=v0.1.0-rc.1
+make release-prod VERSION=v0.1.0
+```
+
+Tiap environment di GitHub (Settings → Environments) butuh variable `DEPLOY_PATH`, serta secret `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`.
+
+Di server, tiap environment punya folder sendiri berisi `.env` (salin dari [.env.example](.env.example)). Tulis `DEPLOY_ENV` tanpa komentar di baris yang sama (`stage` atau `production`). Yang wajib berbeda dari contoh:
+
+```env
+NODE_ENV=production
+LOG_LEVEL=info
+DEPLOY_ENV=stage
+PORT=2882                           # stage dan production di satu server harus beda port
+BIND_ADDR=172.17.0.1
+CORE_HUB_URL=http://host.docker.internal:<SERVER_PORT core-hub>
+CORE_HUB_TOKEN=                     # sama dengan WHATSAPP_INTERNAL_TOKEN di core-hub
+```
+
+Lalu di `.env` core-hub environment yang sama: `WHATSAPP_URL=http://host.docker.internal:<PORT bot>`.
+
+Jangan arahkan stage dan production ke core-hub yang sama, dan jangan login-kan nomor production di stage.
+
 ## Docker
 
 ```sh
 docker compose up -d --build
 ```
 
-See [docker-compose.yml](docker-compose.yml). The WhatsApp session (`auth_info_baileys/`) is bind-mounted from the project root so it survives container restarts/recreation. Unlike `whatsapp-web.js`, Baileys has no separate on-disk cache directory — only the auth session needs to persist.
+See [docker-compose.yml](docker-compose.yml). No volume is needed: logins are kept by core-hub.

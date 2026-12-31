@@ -4,3 +4,5 @@ values:
   value: ""
 - key: apiVersion
   value: v1
+- key: deviceId
+  value: ""

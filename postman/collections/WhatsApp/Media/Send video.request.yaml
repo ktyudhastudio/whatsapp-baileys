@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/media/video"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/media/video"
 method: POST
 headers:
   Accept: application/json

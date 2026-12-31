@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/media/sticker"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/media/sticker"
 method: POST
 headers:
   Accept: application/json

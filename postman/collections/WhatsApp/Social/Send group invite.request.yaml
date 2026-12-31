@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/social/group-invite"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/social/group-invite"
 method: POST
 headers:
   Accept: application/json

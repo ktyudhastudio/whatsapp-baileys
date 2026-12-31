@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/privacy/profile-picture"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/privacy/profile-picture"
 method: PATCH
 headers:
   Accept: application/json

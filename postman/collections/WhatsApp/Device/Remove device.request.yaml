@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}"
+method: DELETE
+headers:
+  Accept: application/json
+description: Unlink the device from WhatsApp, clear its login and stop it. Delete devices through core-hub, which calls this
+settings: {}
+order: 2000

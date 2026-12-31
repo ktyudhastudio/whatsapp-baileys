@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/{{apiVersion}}/social/unpin"
+url: "{{baseUrl}}/{{apiVersion}}/devices/{{deviceId}}/social/unpin"
 method: POST
 headers:
   Accept: application/json

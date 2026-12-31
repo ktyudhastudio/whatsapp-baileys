@@ -18,19 +18,13 @@ const jidListEnv = () =>
           .filter(Boolean) ?? [],
     );
 
-export const EnvSchema = z
-  .object({
+export const EnvSchema = z.object({
   APP_NAME: z.string().default("whatsapp-baileys"),
   NODE_ENV: z.string().default("development").readonly(),
   LOG_LEVEL: z.string().default("info"),
   PORT: z.coerce.number().default(3000),
 
   // WHATSAPP
-  WA_AUTH_DIR: z.string().default("auth_info_baileys"),
-  WA_PAIRING_NUMBER: z
-    .string()
-    .optional()
-    .transform((value) => value?.replace(/\D/g, "") || undefined),
   WA_RECONNECT_DELAY_MS: z.coerce.number().default(3000),
   WA_BROWSER_PLATFORM: z
     .enum(["ubuntu", "macOS", "windows", "baileys", "appropriate"])
@@ -65,26 +59,12 @@ export const EnvSchema = z
   WA_COMMAND_PREFIX: z.string().default("!"),
   WA_COMMAND_ADMIN_JIDS: jidListEnv(),
 
-  // WEBHOOK (chat history is pushed to core-hub; empty URL disables it)
-  WEBHOOK_URL: z
-    .string()
-    .trim()
-    .optional()
-    .transform((value) => value || undefined)
-    .pipe(z.url().optional()),
-  WEBHOOK_SECRET: z
-    .string()
-    .optional()
-    .transform((value) => value || undefined),
-  WEBHOOK_TIMEOUT_MS: z.coerce.number().int().min(1).default(5000),
-  WEBHOOK_MAX_RETRIES: z.coerce.number().int().min(0).default(6),
-  WEBHOOK_QUEUE_MAX: z.coerce.number().int().min(1).default(5000),
-  })
-  .superRefine((env, ctx) => {
-    if (env.WEBHOOK_URL && !env.WEBHOOK_SECRET) {
-      ctx.addIssue({ code: "custom", path: ["WEBHOOK_SECRET"], message: "Required when WEBHOOK_URL is set" });
-    }
-  });
+  // CORE-HUB (device list and logins; this service stores nothing itself)
+  CORE_HUB_URL: z.url().transform((value) => value.replace(/\/+$/, "")),
+  CORE_HUB_TOKEN: z.string().min(1),
+  CORE_HUB_TIMEOUT_MS: z.coerce.number().int().min(1).default(10_000),
+  CORE_HUB_MAX_RETRIES: z.coerce.number().int().min(0).default(5),
+});
 
 export type Environment = z.infer<typeof EnvSchema>;
 export type ParseEnvParams = Record<string, string | undefined>;
